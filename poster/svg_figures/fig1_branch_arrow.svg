@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 670 30" width="100%" height="100%">
+  <!-- Center Stem -->
+  <line x1="335" y1="0" x2="335" y2="12" stroke="#40586C" stroke-width="4"/>
+  <!-- Left Branch to Line A (Teal) -->
+  <path d="M 335 12 L 164 12 L 164 22" fill="none" stroke="#0D7A75" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="164,30 155,19 173,19" fill="#0D7A75"/>
+  <!-- Right Branch to Line B (Purple) -->
+  <path d="M 335 12 L 506 12 L 506 22" fill="none" stroke="#5B0F78" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="506,30 497,19 515,19" fill="#5B0F78"/>
+</svg>

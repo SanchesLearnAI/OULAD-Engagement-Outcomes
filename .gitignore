@@ -1,6 +1,8 @@
 .venv/
 __pycache__/
 .pytest_cache/
+.DS_Store
+*.egg-info/
 data/*
 !data/oulad.zip
 !data/README.md
@@ -12,6 +14,10 @@ outputs/
 oulad-sem/outputs/*
 !oulad-sem/outputs/tables/
 !oulad-sem/outputs/figures/
+oulad-sem/.last_*
+oulad-sem/Group_*_Project.zip
+oulad-sem/Poster.pdf
+poster/Poster_80x100cm.svg
 *.pyc
 research/audit_20261102/source_dictionary.txt
 research/reframe_20261103/run_output.txt

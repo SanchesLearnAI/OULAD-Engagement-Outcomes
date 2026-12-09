@@ -1,0 +1,292 @@
+{
+  "question": "OULAD（Open University Learning Analytics Dataset）课程项目的方法学调研，用于一个\"相同早期参与度、不同学业结果\"的研究。请回答：1) 仅用前 4 周 VLE clickstream（排除 assessment 成绩和后续周数据）预测 Pass/Distinction vs Fail 的已发表基线性能（AUC、F1、PR-AUC）和常用特征集是什么？2) OULAD 的已知数据陷阱有哪些：Withdrawn 编码与处理、studentVle.date 相对课程开始日的偏移、assessment 相关点击造成的标签泄漏、同一 id_student 跨 module presentation 重复、低活跃学生过滤？3) 分阶段/时间切片预测（incremental / sequential early warning）：把前 4 周作为早期信息（先验），第 5–8 周（到第一次大作业前后）作为新增信息（后验更新），文献中如何设计，性能通常提升多少，评估要注意什么（避免用未来信息、按学生分组划分、时间外推验证）？请优先给出可引用的同行评审论文、官方数据集文档和具体数字。",
+  "summary": "已确认最接近“仅用前 4 周”的同行评审基线来自 Wu 等（Frontiers in Education, 2026）：以第 28 天为预测点、22 个特征（13 个行为 + 9 个背景/行政）的 HistGB 达到 ROC-AUC 0.7747（学生聚类 95% CI 0.7624–0.7870），纯行为子集 0.7504。但其阳性类定义为 Fail-or-Withdrawn，且“行为”特征包含早期作业提交数与早期均分；严格去分数后降至 0.7381（纯行为 0.7027），因此不能直接当作“纯 clickstream、Pass/Distinction vs Fail”的 4 周基线。分阶段设计上，LEAP（arXiv 2026）把截断放在 join/聚合之前并按第 7–56 天设置周级 cutoff，OULAD 最佳 AUC 从第 1 周 0.7151 单调升至第 4 周 0.8055、第 8 周 0.8602，第 2→3 周增幅最大（+0.0447），可作为“4 周先验 + 5–8 周后验更新”的直接模板。泄漏是最大威胁：同一流程在 t=7 的严格协议 AUC 为 0.7151，而含未来信息时可达 0.9669，膨胀约 0.25 AUC。数据层面已确认的陷阱包括 studentVle.date 是相对开课日的天数（可为负）、同一学生跨 presentation 重复导致按行随机划分时 852 人/15.7% 测试记录重叠，以及跨年份/跨 module 验证的明显性能衰减（0.7470；LOMO 0.64–0.79）；Withdrawn 编码与低活跃学生过滤的具体处理未获确认，必须回到原始表审计后再写入执行清单。",
+  "findings": [
+    {
+      "claim": "OULAD 上以第 28 天为预测点、阳性类为 Fail-or-Withdrawn 的 22 特征 HistGradientBoosting 模型达到 ROC-AUC 0.7747（学生聚类 95% CI 0.7624–0.7870）、平衡准确率 0.6974、at-risk 召回 0.6116；13 个行为特征子集为 0.7504。但 22 特征由 13 个行为特征 + 9 个背景/行政特征组成，行为集包含早期作业提交数与早期均分，并非纯 VLE clickstream；严格去分数的敏感性分析降至 AUC 0.7381（纯行为 0.7027）。随机森林全特征为 0.7760，与 HistGB 基本持平。",
+      "confidence": "high",
+      "sources": [
+        "https://doi.org/10.3389/feduc.2026.1917092"
+      ],
+      "evidence": "Front. Educ. 11:1917092（Wu, Jia & Pham，2026-10-08）摘要、Results 4.1 与 Table 3 逐字给出 0.7747 / 0.7504；§4.9 与结论给出 score-free 0.7381；Table 2 定义 n_early_submissions 与 early_mean_score。3-0 验证并经 Crossref 与全文双重核对。关键限定：目标为 Fail or Withdrawn，不是 Pass/Distinction vs Fail。",
+      "vote": "3-0"
+    },
+    {
+      "claim": "常被引用的 OULAD 全课程 LSTM 结果（93.46% precision、75.79% recall、95.23% accuracy）不能作为前 4 周基线：它使用第 1–38 周的每周每活动点击计数，pass+distinction 合并为一类、fail 为另一类，共 22,437 个 student-course 实例；论文未报告 AUC、F1 或 PR-AUC，也未说明训练/测试划分方式。",
+      "confidence": "high",
+      "sources": [
+        "https://doi.org/10.3390/su11247238"
+      ],
+      "evidence": "Aljohani, Fayoumi & Hassan, Sustainability 2019, 11(24):7238。全文经 pdftotext 核对：三层 LSTM、100–300 units、38 周序列、22,437 instances；对 AUC/F1/F-measure/PR-AUC 的 grep 为零命中，且无 split ratio 或交叉验证描述。2-0 验证。",
+      "vote": "2-0"
+    },
+    {
+      "claim": "LEAP 将 cutoff 形式化为时间可用性约束并实例化为 OULAD 周级预测：在 join 与聚合之前先截断数据、审计特征来源，按第 7/14/21/28/35/42/49/56 天设置 cutoff，覆盖 32,593 个 learner-course 实例与 22 个 module presentation。最佳模型 ROC-AUC 从第 1 周 0.7151 单调升至第 2 周 0.7404、第 3 周 0.7851、第 4 周 0.8055、第 8 周 0.8602；第 2→3 周提升最大（+0.0447），即文献所称 week 3 附近的显著增益。",
+      "confidence": "medium",
+      "sources": [
+        "https://arxiv.org/abs/2605.25794"
+      ],
+      "evidence": "arXiv:2605.25794（Le, Abel & Laforge, 2026-05-25）摘要与全文 HTML 的 weekly cutoff 表和 “largest single improvement occurs between t=14 and t=21 (+0.0447 AUC)” 逐字核对。3-0 验证；但为 arXiv 预印本，非同行评审，且目标为 Pass/Distinction vs Fail/Withdrawn。",
+      "vote": "3-0"
+    },
+    {
+      "claim": "LMS 交互日志上的“早期”预警性能常被时间泄漏抬高：当流程使用预测时点尚不存在的信息（如后续周点击或作业相关记录）时，表观性能会大幅膨胀。OULAD 消融中，t=7 的随机森林严格协议 AUC 为 0.7151，含泄漏特征时为 0.9669（GBDT 0.7147→0.9704），约 0.25 AUC 的差距。",
+      "confidence": "medium",
+      "sources": [
+        "https://arxiv.org/abs/2605.25794"
+      ],
+      "evidence": "摘要逐字：“reported early performance is often inflated by temporal leakage”；正文给出 t=7 的 strict 0.7151 vs leaky 0.9669 / 0.9616（仅后 cutoff 评估数据泄漏）与 GBDT 0.7147→0.9704。3-0 验证；泄漏方向亦与 Kaufman et al. (2012)、Kapoor & Narayanan (2023) 一致。预印本来源，故定为 medium。",
+      "vote": "3-0"
+    },
+    {
+      "claim": "OULAD 中同一 id_student 会出现在多个 module presentation，按选课记录（行）随机划分训练/测试会把同一学生同时放入两侧。该研究量化：若不用学生分组，852 名学生将同时出现在训练集与测试集，影响 15.7% 的测试记录；因此其采用 GroupShuffleSplit（80/20，seed 42）与五折 GroupKFold，保证同一学生不跨集合。",
+      "confidence": "high",
+      "sources": [
+        "https://doi.org/10.3389/feduc.2026.1917092"
+      ],
+      "evidence": "全文逐字：“852 students would have appeared in both sets, affecting 15.7% of test records”；测试集 4,970 名 unique students，527 人贡献多于一条选课；解析样本为第 28 天仍注册的 27,553 条选课。3-0 验证，内部算术一致（15.7% × ~5,518 ≈ 866 条，与 852 人各约 1 条相符）。",
+      "vote": "3-0"
+    },
+    {
+      "claim": "仅用 2013 年数据做分组交叉验证选出的随机森林，在 2014 年测试集上 AUC 为 0.7470（95% CI 0.7393–0.7549）；leave-one-module-out 迁移的 AUC 为 0.6426–0.7881（中位数 0.6990）。这表明按时间外推与跨未见 module 验证时性能明显下降，不能把随机划分的交叉验证分数当作部署预期。",
+      "confidence": "high",
+      "sources": [
+        "https://doi.org/10.3389/feduc.2026.1917092"
+      ],
+      "evidence": "Table 7 及其注释、结论逐字核对；LOMO 范围 0.6426–0.7881、median 0.6990。3-0 验证。限定：这是 all-features 模型（含评估表现），不是纯 clickstream；作者也提示同比下降可能部分源于训练集更小，不能全部归因于 temporal drift。",
+      "vote": "3-0"
+    },
+    {
+      "claim": "studentVle.date 不是日历日期，而是相对于该 module presentation 开始日的天数（官方字段定义为 “number of days since the start of the module-presentation”），因此不同 presentation 的“第 4 周”必须各自按开课日对齐后合并。实际数据还包含负值（最小 -25），说明开课前已有 VLE 访问；若直接以 date >= 0 定义窗口会漏掉这部分记录。",
+      "confidence": "high",
+      "sources": [
+        "https://doi.org/10.1038/sdata.2017.171",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5704676/"
+      ],
+      "evidence": "Kuzilek, Hlosta & Zdrahal, Sci Data 4:170171 (2017) 的 Data anonymisation 节逐字：“all temporal information has been expressed in relative terms with respect to the presentation start”；OULAD.names 同义定义。对 studentVle.csv 的实测：10,655,280 行，date 范围 -25 至 269，688,988 行（6.47%）为负，22 个 presentation 均有负值（如 AAA 2013J 10,847 行）。3-0 验证；负值细节在验证证据中直接核验，但独立断言曾因基础设施错误未完成。",
+      "vote": "3-0"
+    }
+  ],
+  "caveats": "1) 8 条断言因验证代理基础设施错误未能核验（3/3 votes errored），包括 Withdrawn 的编码与 date_unregistration 截断、低活跃/无点击学生过滤、BBB module 的 LSTM 指标与按 student-week 交叉验证的泄漏，以及负 date 的官方文档表述；这些不能当作已确认事实写入执行清单，需直接用原始 CSV 审计。2) 另有 3 条关于 Withdrawn 编码、assessment 表连接与 assessment 专项泄漏的断言被驳回（0-3 或 1-2），其中“assessment 相关点击是已证实泄漏通道”未获确认；只保留“一般性时间泄漏会抬高早期性能”这一较强结论。3) 最接近 4 周基线的 0.7747 模型，其目标为 Fail-or-Withdrawn 且含早期分数特征，与本研究要求的 Pass/Distinction vs Fail、纯 clickstream 存在目标与特征双重错位；已确认文献中没有该精确设定下的 AUC/F1/PR-AUC。4) PR-AUC 在全部已确认来源中基本缺失，无法给出可引用基线；F1 也仅有零散报告。5) Frontiers 2026 与 arXiv 2026 均为近期单一研究，后者是预印本、未经同行评审；2019 Sustainability 论文为全课程回顾性设计且未说明划分。6) 结论时点为 2026-11-03，属快速演进方向，后续可能出现更直接的 4 周纯 clickstream 基线。",
+  "openQuestions": [
+    "在“仅前 4 周、纯 VLE clickstream（不含任何 assessment 提交或分数）、Pass/Distinction vs Fail（剔除或单列 Withdrawn）”这一精确设定下，已发表的 AUC/F1/PR-AUC 是多少？若没有，最低可比的自行复现基线应如何设定阈值与类权重？",
+    "Withdrawn 应作为独立类、并入 Fail，还是在预测时点前已退课者中剔除？date_unregistration 是否意味着退课后点击流被截断，从而在第 4 周窗口内造成信息缺失偏倚？",
+    "低活跃/零点击学生（以及开课前负 date 记录）应如何过滤或编码？过滤阈值会如何改变类别比例与 4 周模型的召回/精确率？",
+    "把第 4 周模型作为先验、用第 5–8 周数据做后验更新时，增量信息的最佳形式是什么（周增量点击、滑动窗口、序贯模型 vs 重新训练），相对静态 4 周模型的实际 AUC 提升有多大？现有 LEAP 的周级曲线是横截面重训，并未直接量化 4→8 周的更新增益。"
+  ],
+  "refuted": [
+    {
+      "claim": "OULAD 覆盖 2013–2014 年 22 个 module presentation、32,593 名注册学生，VLE 交互以每日点击汇总形式记录，共 10,655,280 条，这构成了所有已发表基线使用的固定语料与规模。",
+      "vote": "0-3",
+      "source": "https://doi.org/10.1038/sdata.2017.171"
+    },
+    {
+      "claim": "退课（Withdrawn）在 OULAD 中被编码为 studentInfo.final_result 的一个取值，并在 studentRegistration 中以 date_unregistration 记录退课日；完成课程者该字段为空，因此退课学生的点击流在退课日后截断，预测建模时必须显式定义并处理该类别。",
+      "vote": "0-3",
+      "source": "https://doi.org/10.1038/sdata.2017.171"
+    },
+    {
+      "claim": "studentAssessment 为每个 student–module–presentation 三元组提供 0–100 的 assessment score、assessment_type（TMA/CMA/Exam）与 weight，这些分数可与 clickstream 直接连接；若在仅前 4 周特征中加入任何 assessment 成绩或与作业相关的后续点击，会造成标签泄漏。",
+      "vote": "1-2",
+      "source": "https://doi.org/10.1038/sdata.2017.171"
+    },
+    {
+      "claim": "Leakage ablations show that temporal violations involving assessment information specifically can inflate apparent early performance — i.e., assessment-linked clickstream features are a demonstrable leakage channel.",
+      "vote": "0-3",
+      "source": "https://arxiv.org/abs/2605.25794"
+    },
+    {
+      "claim": "At a week-4 cumulative-clickstream checkpoint, logistic regression reached AUC 0.626 / F1 0.354 / recall 0.715 / precision 0.235 on the dropout class, random forest AUC 0.663 / F1 0.262, and XGBoost AUC 0.636 / F1 0.314 — giving a direct published week-4 baseline for OULAD early prediction (no PR-AUC is reported).",
+      "vote": "1-2",
+      "source": "https://doi.org/10.31893/tech.2026019"
+    },
+    {
+      "claim": "The commonly cited OULAD AUC of 0.90+ for full-course designs collapses to 0.58–0.75 once already-withdrawn students are removed at each checkpoint and a presentation-forward (2013 train → 2014 test) split is used, implying much of the headline performance reflects withdrawals already under way.",
+      "vote": "0-3",
+      "source": "https://doi.org/10.31893/tech.2026019"
+    },
+    {
+      "claim": "Across cumulative checkpoints at weeks 2, 4, 8, 12, 16 and 20, dropout recall at recall-oriented thresholds stayed nearly flat (0.72–0.78 for logistic regression through week 12) while precision fell from 0.234 at week 2 to 0.116 at week 20, so the binding constraint on early warning is alert precision, not detection; no checkpoint met the pre-specified recall ≥ 0.70 and precision ≥ 0.50 criteria.",
+      "vote": "1-2",
+      "source": "https://doi.org/10.31893/tech.2026019"
+    },
+    {
+      "claim": "Performance of the week-wise early-warning model rises monotonically with the number of weeks of clickstream available: 69.69% accuracy using week 1, 80.82% at week 5, and 95.23% at week 38, with accuracy exceeding 85% only from about week 10 — i.e. accuracy roughly doubles the information gain of weeks 5-10 relative to weeks 1-4 for this task design.",
+      "vote": "0-2",
+      "source": "https://doi.org/10.3390/su11247238"
+    }
+  ],
+  "unverified": [
+    {
+      "claim": "The first four weeks alone carry weak signal in this design, which is why the authors start their reported prediction sequence at week 5 ('the model was deployed on the dataset of the 5th week and onwards'), and week-1 precision was only 59.36% versus 93.46% in the final week.",
+      "erroredVotes": 3,
+      "validVotes": 0,
+      "source": "https://doi.org/10.3390/su11247238"
+    },
+    {
+      "claim": "The models in this study are trained on click counts spanning the entire course period (week1 through week39 plus a pre-course week0 bucket, i.e., 40 weekly observations per student), not on an early window, so its results are full-course retrospective predictions and cannot be read as a first-4-week early-warning baseline.",
+      "erroredVotes": 3,
+      "validVotes": 0,
+      "source": "https://doi.org/10.3390/educsci13010017"
+    },
+    {
+      "claim": "On OULAD module BBB (5341 students, 12 VLE activity categories as weekly click counts), a stacked LSTM reached 89.25% accuracy, 92.71% F1-score and 0.913 AUC, the best of the six algorithms compared; the MONTH-aggregated LSTM was second at 88.67% accuracy, 92.37% F1 and 0.906 AUC.",
+      "erroredVotes": 3,
+      "validVotes": 0,
+      "source": "https://doi.org/10.3390/educsci13010017"
+    },
+    {
+      "claim": "Cross-validation was run over the 213,640 student-week rows rather than over students, so each student contributes up to 40 rows and the same student's other weeks can appear in both the training and test folds — a student-level grouping leak that inflates the reported metrics relative to a held-out-student or temporal split.",
+      "erroredVotes": 3,
+      "validVotes": 0,
+      "source": "https://doi.org/10.3390/educsci13010017"
+    },
+    {
+      "claim": "Withdrawn students were removed before modelling (the module was chosen by having the most non-withdrawn students among the seven OULAD modules), and a further 180 students with no recorded clicks in studentVLE were discarded, leaving 5341 of 5521 students — i.e., the published baseline applies to an active, non-withdrawn subpopulation only.",
+      "erroredVotes": 3,
+      "validVotes": 0,
+      "source": "https://doi.org/10.3390/educsci13010017"
+    },
+    {
+      "claim": "In studentVle the `date` field is an integer day offset measured relative to the presentation start date, not an absolute calendar date, and the VLE clickstream is stored as daily per-student/per-material summaries totalling 10,655,280 rows across 22 module presentations.",
+      "erroredVotes": 3,
+      "validVotes": 0,
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5704676/"
+    },
+    {
+      "claim": "VLE module content is opened to students roughly two weeks before the official module start, so legitimate click records can carry negative `date` values and any first 4 weeks window must be defined explicitly rather than assuming date >= 0.",
+      "erroredVotes": 3,
+      "validVotes": 0,
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5704676/"
+    },
+    {
+      "claim": "Withdrawn is not derived from inactivity or absence of clicks: it is assigned exactly when the student unregistered, and a completed course is indicated by an empty unregistration date, so building a Withdrawn class from low click counts would conflate two different constructs.",
+      "erroredVotes": 3,
+      "validVotes": 0,
+      "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5704676/"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://doi.org/10.3389/feduc.2026.1917092",
+      "quality": "primary",
+      "angle": "Broad/primary — published early-warning baselines on OULAD",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1038/sdata.2017.171",
+      "quality": "primary",
+      "angle": "Broad/primary — published early-warning baselines on OULAD",
+      "claimCount": 5
+    },
+    {
+      "url": "https://arxiv.org/abs/2605.25794",
+      "quality": "primary",
+      "angle": "Broad/primary — published early-warning baselines on OULAD",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.31893/tech.2026019",
+      "quality": "primary",
+      "angle": "Broad/primary — published early-warning baselines on OULAD",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.3390/su11247238",
+      "quality": "primary",
+      "angle": "Broad/primary — published early-warning baselines on OULAD",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.3390/educsci13010017",
+      "quality": "primary",
+      "angle": "Broad/primary — published early-warning baselines on OULAD",
+      "claimCount": 5
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5704676/",
+      "quality": "primary",
+      "angle": "Official dataset documentation and provenance",
+      "claimCount": 5
+    },
+    {
+      "url": "https://research.stem.open.ac.uk/ouanalyse/open-dataset-more/",
+      "quality": "primary",
+      "angle": "Official dataset documentation and provenance",
+      "claimCount": 5
+    },
+    {
+      "url": "https://www.frontiersin.org/articles/10.3389/feduc.2026.1917092/full",
+      "quality": "primary",
+      "angle": "Official dataset documentation and provenance",
+      "claimCount": 5
+    },
+    {
+      "url": "https://www.nature.com/articles/sdata2017171",
+      "quality": "primary",
+      "angle": "Official dataset documentation and provenance",
+      "claimCount": 5
+    },
+    {
+      "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0352867",
+      "quality": "primary",
+      "angle": "Known data pitfalls and label leakage",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1145/3845354.3845400",
+      "quality": "primary",
+      "angle": "Incremental / time-sliced early warning design",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.22266/ijies2026.0930.47",
+      "quality": "primary",
+      "angle": "Incremental / time-sliced early warning design",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.48550/arxiv.2610.17490",
+      "quality": "primary",
+      "angle": "Incremental / time-sliced early warning design",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.3390/app12041885",
+      "quality": "primary",
+      "angle": "Incremental / time-sliced early warning design",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.14569/ijacsa.2026.0170958",
+      "quality": "primary",
+      "angle": "Evaluation methodology: temporal leakage-safe validation",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1007/978-3-031-64315-6_46",
+      "quality": "primary",
+      "angle": "Evaluation methodology: temporal leakage-safe validation",
+      "claimCount": 4
+    },
+    {
+      "url": "https://doi.org/10.1016/j.patter.2023.100804",
+      "quality": "primary",
+      "angle": "Evaluation methodology: temporal leakage-safe validation",
+      "claimCount": 5
+    }
+  ],
+  "stats": {
+    "angles": 5,
+    "sourcesFetched": 18,
+    "claimsExtracted": 89,
+    "claimsVerified": 25,
+    "confirmed": 9,
+    "killed": 8,
+    "unverified": 8,
+    "afterSynthesis": 7,
+    "urlDupes": 8,
+    "budgetDropped": 3,
+    "agentCalls": 100
+  }
+}

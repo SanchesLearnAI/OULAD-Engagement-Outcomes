@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 146" width="100%" height="100%">
+  <!-- Zero-Click Stratum -->
+  <rect x="2" y="3" width="150" height="96" rx="8" fill="#FEE2E2" stroke="#C83E3B" stroke-width="2"/>
+  <text x="77" y="29" fill="#C83E3B" font-family="'Helvetica Neue', Arial, sans-serif" font-size="17.5" font-weight="800" text-anchor="middle">Zero clicks</text>
+  <text x="77" y="54" fill="#1F2937" font-family="'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="700" text-anchor="middle">2,171 records</text>
+  <rect x="14" y="65" width="126" height="26" rx="5.5" fill="#FFFFFF" opacity="0.94"/>
+  <text x="77" y="83" fill="#991B1B" font-family="'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="800" text-anchor="middle">607 pairs</text>
+
+  <!-- Low K-Means Stratum -->
+  <rect x="160" y="3" width="236" height="96" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+  <text x="278" y="29" fill="#92400E" font-family="'Helvetica Neue', Arial, sans-serif" font-size="17.5" font-weight="800" text-anchor="middle">Low · 1–42 clicks</text>
+  <text x="278" y="54" fill="#1F2937" font-family="'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="700" text-anchor="middle">6,741 · mean 17 clicks</text>
+  <rect x="196" y="65" width="164" height="26" rx="5.5" fill="#FFFFFF" opacity="0.94"/>
+  <text x="278" y="83" fill="#92400E" font-family="'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="800" text-anchor="middle">2,140 pairs</text>
+
+  <!-- High K-Means Stratum -->
+  <rect x="404" y="3" width="254" height="96" rx="8" fill="#CCFBF1" stroke="#0D7A75" stroke-width="2"/>
+  <text x="531" y="29" fill="#065F5B" font-family="'Helvetica Neue', Arial, sans-serif" font-size="17.5" font-weight="800" text-anchor="middle">High · 43+ clicks</text>
+  <text x="531" y="54" fill="#1F2937" font-family="'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="700" text-anchor="middle">10,894 · mean 195 clicks</text>
+  <rect x="449" y="65" width="164" height="26" rx="5.5" fill="#FFFFFF" opacity="0.94"/>
+  <text x="531" y="83" fill="#065F5B" font-family="'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="800" text-anchor="middle">2,018 pairs</text>
+
+  <!-- Split Two-Badge Summary Row -->
+  <rect x="2" y="107" width="292" height="36" rx="6.5" fill="#F0FDFA" stroke="#99E6DF" stroke-width="1.5"/>
+  <text x="148" y="130" fill="#065F5B" font-family="'Helvetica Neue', Arial, sans-serif" font-size="14.8" font-weight="800" text-anchor="middle">
+    2 bands · silhouette 0.583
+  </text>
+  <rect x="302" y="107" width="356" height="36" rx="6.5" fill="#F0FDFA" stroke="#99E6DF" stroke-width="1.5"/>
+  <text x="480" y="130" fill="#065F5B" font-family="'Helvetica Neue', Arial, sans-serif" font-size="14.8" font-weight="800" text-anchor="middle">
+    4,768 pairs · 4,765 within same band
+  </text>
+</svg>

@@ -1,0 +1,279 @@
+{
+  "question": "学习分析（learning analytics）方法学调研，服务于一个基于 OULAD 的 \"same engagement, different outcomes\" 项目。请回答：1) 用 VLE clickstream 作为 engagement / 学习投入代理的效度批评有哪些（clicks ≠ learning；self-report 与行为测量的差异；time-on-task 与点击计数的局限）？2) \"相似使用量但学业结果不同\"对应哪些学习策略、自我调节学习（SRL）、学习轨迹与行为变化（behavioral change / temporal trajectories）文献？3) 在观察性数据中用 matched comparison（propensity score matching / coarsened exact matching / stratified matching）比较 click 量相似的学生，有哪些已知陷阱与报告规范？4) 行为聚类（k-means 等）的稳定性评估与报告规范（bootstrap、ARI、silhouette）；类别不平衡下 recall / F1 / PR-AUC / 校准的报告规范；以及从观察性关联到因果解读的边界。请优先给出可引用的同行评审论文、方法学综述与具体做法。",
+  "summary": "综合已核验的 23 条主张：VLE clickstream 作为 engagement 代理有明确效度上限——点击不等于 time-on-task（挂机空闲与点击间隔会虚增时长），15 种 time-on-task 估计策略可使同一模型 R² 平均相差 0.15，且不存在经现场观测验证的\"金标准\"；仅记录平台内行为与预处理过滤还会造成结构性缺失和遗漏变量偏倚。自我报告同样不是金标准：反应风格可解释问卷量表方差的 43%，而 trace 变量最高仅 4%，自我报告的学习策略存在正向偏差，因此两者测量的是相关但不等同的构念。对\"相似使用量、不同结果\"，证据更支持时间维度而非总量维度：相对投入变化与按单元调整学习策略能区分高低表现者，绝对点击量则不能；但这些均为观察性关联，原作者明确否认因果充分性。教学情境是一阶混杂（课程特异模型与合并模型在预测力和显著预测变量上都不同），被评述的聚类研究只报告 EM/BIC 与 MANOVA+Bonferroni，未报告 bootstrap、ARI 或 silhouette 稳定性；匹配估计（PSM/CEM/分层匹配）与类别不平衡指标（recall/F1/PR-AUC/校准）在已核验主张中完全缺失。",
+  "findings": [
+    {
+      "claim": "engagement 构念缺乏统一、可比的测量：self-report 只是五种评估方法之一，而非金标准。",
+      "confidence": "high",
+      "sources": [
+        "https://doi.org/10.1007/978-1-4614-2018-7_37"
+      ],
+      "evidence": "Fredricks & McColskey (2012, Handbook of Research on Student Engagement, pp.763-782, ~600+ 引用) 开篇即指出 'the large variation in the measurement of this construct ... has made it challenging to compare findings across studies'；该章逐一比较 self-report、experience sampling、教师评分、访谈、观察五类方法的优劣。注意：该章覆盖 K-12 自评量表，不含 LMS 日志。",
+      "vote": "3-0（合并 claim 0、1）"
+    },
+    {
+      "claim": "点击数是 time-on-task 的噪声代理：点击间隔无法区分精读、短暂离开与多任务；挂机空闲会被记为投入；session 分割阈值（30/45/120 分钟）在文献中很少给出依据。",
+      "confidence": "high",
+      "sources": [
+        "https://doi.org/10.1186/s41239-020-00187-1",
+        "https://doi.org/10.1016/j.caeai.2022.100060",
+        "https://doi.org/10.1007/s40593-021-00249-z"
+      ],
+      "evidence": "Baker et al. (2020, IJETHE 17): Canvas 无直接时长字段，故以每周总点击为代理，'the number of clicks provides a noisy measure of time on task'，20 分钟间隔可能是精读、离开或同时做别的事。Saint et al. (2022, CAEAI 3:100060): 'Time-on-task metrics ... could be skewed by idle time recorded as task engagement'，转引 Kovanović et al. (2016)。Fan et al. (2021, IJAIED 31): 扫描 5–120 分钟后取 45 分钟，并指出文献用 30、45 或 120 分钟切点且 'the basis for determining this time is rarely discussed'。",
+      "vote": "3-0（合并 claim 7、16、21）"
+    },
+    {
+      "claim": "time-on-task 的估计策略本身会改变结论量级：15 种策略使同一批模型 R² 平均相差 0.15（0.07–0.23），无一致最优策略，也无现场观测金标准，因此不能把某个阈值当作中性或正确。",
+      "confidence": "high",
+      "sources": [
+        "https://doi.org/10.1145/2723576.2723623"
+      ],
+      "evidence": "Kovanović et al. (LAK '15, pp.184-193)：81 名学生、167,261 条 Moodle 记录、6 轮开课；'the difference in R2 was 0.15, which corresponds to 15% of the variance being explained solely by the adoption of particular time-on-task estimation strategy'（CoIHigh 0.07，FinalGrade 0.23）。作者明言 'neither one was the clear winner' 且 'we do not have observational field data ... it is currently not possible to give conclusive recommendations'；2016 JLA 扩展版重复该限制（p.104）。",
+      "vote": "3-0（合并 claim 2、3）"
+    },
+    {
+      "claim": "clickstream 只覆盖平台内行为；过滤导航/重复点击会丢失行为语境，等价于遗漏变量并可能使结论产生偏倚。",
+      "confidence": "high",
+      "sources": [
+        "https://doi.org/10.1186/s41239-020-00187-1"
+      ],
+      "evidence": "Baker et al. (2020): 'clickstream data only capture students' interactions with online materials'，用外部视频、教材或笔记学习的学生表现为低点击甚至零点击，且 'such missing data can complicate or invalidate certain important measures'。仅保留视频点击后：'the behavioral contexts of the interesting clicks are lost ... like any other omitted variables in traditional education research, might bias researchers' conclusions'（同顺序看视频的两名学生，查教学大纲的频率可能不同）。",
+      "vote": "3-0（合并 claim 8、9）"
+    },
+    {
+      "claim": "trace 与 self-report 测量的不是同一构念：反应风格解释问卷方差最高达 43%、对 trace 最高仅 4.0%；process 型 trace 指标在加入 mastery 等 product 型协变量后可变为不显著或反号；自我报告存在正向偏差；但特定 trace 测量（时间管理）与后测自评强相关且比自评更能预测成绩。",
+      "confidence": "high",
+      "sources": [
+        "https://doi.org/10.1371/journal.pone.0233977",
+        "https://doi.org/10.1016/j.caeai.2022.100060",
+        "https://doi.org/10.1186/s41239-020-00187-1"
+      ],
+      "evidence": "Tempelaar et al. (2020, PLOS ONE 15(6):e0233977, N=1,080)：'LAX ... has the largest share of response styles in explained variation: 43%'，trace 变量 'the largest R2 of 4.0%'；Table 17 中 process 型系数在加入 mastery 后转负/近零（MathAttempts -0.551、Time -0.006，mastery 0.637），作者结论 'be very careful with online data of process type'。Saint et al. (2022) 转述 Winne & Jamieson-Noel (2002)：学生 'demonstrate a positive bias in their perception of their achievements and of their use of study tactics'。反向证据：Li et al. (2020) 的点击流时间管理测量与后测自评强相关、与课前自评弱相关，且比自评更预测成绩（经 Baker et al. 2020 综述转引）。",
+      "vote": "3-0 ×3 + 2-1 ×2（合并 claim 4、6、17 与 5、10）"
+    },
+    {
+      "claim": "\"相似用量、不同结果\"在文献中对应时间轨迹与策略调整的差异，而非活动总量：相对投入上升的学生通过率更高（review 强于 preview）；高表现者按单元需求调整学习策略，低表现者无显著调整；以频率定义 SRL 投入会丢失事件顺序。",
+      "confidence": "medium",
+      "sources": [
+        "https://doi.org/10.1186/s41239-020-00187-1",
+        "https://doi.org/10.1007/s40593-021-00249-z",
+        "https://doi.org/10.1016/j.caeai.2022.100060"
+      ],
+      "evidence": "Park et al. (2017, LAK '17，经 Baker et al. 2020 转述)：'students who increased the activity (relative to all of the students in the course) at some point during the course term had a higher chance of passing'，review 强于 preview；作者呼吁 'test these hypotheses in a causal framework'。Fan et al. (2021, 8,788 名学习者、约 466 万条事件、201,038 个 session): 低表现组 'no significant adjustment of their tactic usage over time in the course or across different units'，高表现者则按单元调整。Saint et al. (2022): 'the order and sequence of engagement is lost in this conception'。降为 medium 的原因：'relative change 优于 absolute volume' 未做直接对比检验，属作者/综述的解释性表述，且底层证据为单研究、少数课程。",
+      "vote": "3-0 ×3（合并 claim 11、15、19）"
+    },
+    {
+      "claim": "从观察到因果的边界：按结果分组再观察行为有\"把期望结果投射到行为上\"的风险；原作者明确否认策略使用足以解释成绩差异，并呼吁实验设计、控制先验知识与投入水平。",
+      "confidence": "high",
+      "sources": [
+        "https://doi.org/10.1016/j.caeai.2022.100060",
+        "https://doi.org/10.1007/s40593-021-00249-z"
+      ],
+      "evidence": "Saint et al. (2022, §5.2): 'if we group learners by assessment marks (high vs low) and observe different learning patterns, are we observing patterns which genuinely reflect better or worse learning, or are we projecting desired outcomes into these patterns of learning'，并告诫 'resist the urge to project meaning into group behaviour that is not really there'。Fan et al. (2021, 结论): 'we did not conclude the tactic usage to be a sufficient explanation for learners' overall performance differences'，建议 'an experimental study which based on the tactic usage and other features (e.g., prior knowledge and engagement level)'。",
+      "vote": "3-0（合并 claim 18、22）"
+    },
+    {
+      "claim": "教学情境是一阶混杂：课程特异模型与单一合并模型在预测力和显著预测变量上都不同；不先处理各课程 LMS 使用方式就合并日志，或忽略教学条件，会高估或低估 LMS 特征效应（方向不定）。",
+      "confidence": "high",
+      "sources": [
+        "https://doi.org/10.1016/j.iheduc.2015.10.002"
+      ],
+      "evidence": "Gašević et al. (2016, Internet and Higher Education 28:68-84；九门本科混合课程，n=4,134)：'The differences in technology use ... require consideration before the log-data can be merged to create a generalized model'；'A lack of attention to instructional conditions can lead to an over or under estimation of the effects of LMS features'。对 matched comparison 的直接含义：匹配/分层变量必须包含课程与教学设计层协变量，否则\"同点击量\"比较本身被课程语境污染。",
+      "vote": "3-0（合并 claim 12、13、14）"
+    },
+    {
+      "claim": "行为聚类的稳定性报告在实务中常缺失：被评述的 EM 聚类仅报告 BIC 选 k 与 MANOVA/ANOVA+Bonferroni，全文无 bootstrap、ARI 或 silhouette，因而无法证明簇结构可复现。",
+      "confidence": "medium",
+      "sources": [
+        "https://doi.org/10.1007/s40593-021-00249-z"
+      ],
+      "evidence": "Fan et al. (2021)：EM 算法 + 九个动作类型比例、在线总时长、总动作数为输入；'The Bayesian Information Criterion (BIC) was computed to identify a suitable number of clusters'；MANOVA（Pillai's trace）+ 后续 ANOVA，均 Bonferroni 校正。全文检索 silhouette / bootstrap / Adjusted Rand / stability 均为 0 次命中，论文自认 'more empirical studies should be conducted to validate the learning analytic method'。降为 medium：单一描述性研究，且本报告未获得 ARI/silhouette/bootstrap 阈值规范本身的核验证据。",
+      "vote": "3-0（claim 20；claim 21 的 45 分钟阈值已并入第 2 条）"
+    }
+  ],
+  "caveats": "1) 覆盖缺口（最重要）：没有任何已核验主张直接涉及 PSM / CEM / 分层匹配的操作与报告规范——平衡性诊断（标准化均值差、Love plot）、共同支撑/common support、caliper 设定、匹配后回归与偏差校正、King & Nielsen 对 PSM 的批评、以及匹配样本的敏感性分析均无证据。第 3 问基本未被回答，只有 claim 12–14 提供\"须匹配课程/教学设计协变量\"的间接提示。2) 类别不平衡指标完全缺证：recall/F1/PR-AUC 与概率校准的报告规范、基率偏移下的校准退化，均无已核验来源；第 4 问只答了\"聚类稳定性报告缺失\"这一半，而 ARI/silhouette/bootstrap 的具体阈值规范本身未被核验（finding 9 仅证明某研究未报告，不等于证明应报告什么）。3) 单研究/单样本局限：Tempelaar 2020 为一个机构一个队列，且作者把 trace/自评不可整合的结论限定在 'in our context'；Li et al. 2020 的收敛效度系经 Baker 2020 综述转引，原文未能读取；Park et al. 2017 仅两门课；Fan et al. 2021 为一个中国 MOOC。claim 5 与 claim 10 为 2-1 分裂投票，引用时应标注。4) 两条主张在对抗核验中被否决，不应引用：(a) time-on-task 策略导致模型整体显著性/系数反号的具体范围（如 +0.19 到 -0.43）；(b) \"学生每 15 分钟只有 6 分钟在任务上、3 小时 35 次分心\" 的现场数据。若报告需要这两点须重新取证。5) Fredricks & McColskey (2012) 是 K-12 自评量表综述、不含 LMS 日志，只能用于\"构念测量异质\"这一层，不能当作 VLE 测量当前最佳实践。6) 外部效度：全部证据来自 Moodle/Canvas/edX 类平台，OULAD 的点击语义（OU VLE 结构、TMA 提交、论坛）需重新操作化；\"same engagement\" 的定义本身依赖上述不稳定的 time-on-task 与 session 阈值。7) 时间敏感性：方法学批评（点击≠学习、情境混杂、因果边界）稳定；任何具体预测性能或聚类结果易过时。8) 多数核验依赖出版商摘要页、机构库 OA 版本或搜索引擎索引片段（ScienceDirect/Springer 有反爬），个别句子为片段级而非全文核验。",
+  "openQuestions": [
+    "在 OULAD 上做 \"same clicks, different outcomes\" 时，PSM、CEM 与分层匹配各自的协变量集（尤其课程/教学设计层变量）、共同支撑检验与平衡诊断应如何设定与报告（标准化均值差阈值、Love plot、caliper、匹配后偏差校正、敏感性分析）？",
+    "行为聚类稳定性应以哪些指标与阈值报告（bootstrap Jaccard、ARI、silhouette、cluster-wise 稳定性、k 的选择依据），在 OULAD 的样本规模与类别不平衡下最小可接受标准是什么？",
+    "当结果变量不平衡（withdraw/fail 为少数类）时，recall/F1/PR-AUC 与概率校准应如何报告，阈值选择与基率偏移（base-rate shift）如何透明化，交叉课程迁移时校准退化如何量化？",
+    "能否设计一种在控制活动总量、先验知识与课程/教学设计后，仍显示策略序列/轨迹独立预测结果的分析（如 within-stratum 比较、change-point + 协变量调整、或匹配后的序列特征检验），从而把关联推进到可辩护的因果边界？"
+  ],
+  "refuted": [
+    {
+      "claim": "The choice of time-on-task estimation strategy changed not only fit but substantive inference: whether the overall model was statistically significant, which predictors were significant, and even the sign of coefficients flipped across strategies (e.g. resource-view time coefficient ranged from +0.19 to -0.43 for final grade), so conclusions were not stable for 3 of the 5 outcome measures.",
+      "vote": "1-2",
+      "source": "https://doi.org/10.1145/2723576.2723623"
+    },
+    {
+      "claim": "Computing time-on-task as the gap between consecutive LMS log events assumes all inter-event time is learning time, an assumption the paper argues is materially violated: cited field/observational studies found students on task only about 6 of every 15 minutes and averaging 35 distractions in a 3-hour session, so gap-based durations systematically overstate engagement.",
+      "vote": "0-3",
+      "source": "https://doi.org/10.1145/2723576.2723623"
+    }
+  ],
+  "unverified": [],
+  "sources": [
+    {
+      "url": "https://doi.org/10.1016/j.compedu.2015.09.005",
+      "quality": "secondary",
+      "angle": "Broad / construct validity",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1007/978-1-4614-2018-7_37",
+      "quality": "primary",
+      "angle": "Broad / construct validity",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1145/2723576.2723623",
+      "quality": "primary",
+      "angle": "Broad / construct validity",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1371/journal.pone.0233977",
+      "quality": "primary",
+      "angle": "Broad / construct validity",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1186/s41239-020-00187-1",
+      "quality": "primary",
+      "angle": "Broad / construct validity",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1016/j.iheduc.2015.10.002",
+      "quality": "primary",
+      "angle": "Broad / construct validity",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1016/j.caeai.2022.100060",
+      "quality": "primary",
+      "angle": "SRL / temporal trajectories",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1007/s40593-021-00249-z",
+      "quality": "primary",
+      "angle": "SRL / temporal trajectories",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1016/j.chb.2022.107540",
+      "quality": "primary",
+      "angle": "SRL / temporal trajectories",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.3389/fpsyg.2022.1096337",
+      "quality": "primary",
+      "angle": "SRL / temporal trajectories",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1016/j.compedu.2021.104325",
+      "quality": "primary",
+      "angle": "SRL / temporal trajectories",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1007/s10639-023-12372-6",
+      "quality": "primary",
+      "angle": "SRL / temporal trajectories",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.18608/jla.2022.7577",
+      "quality": "primary",
+      "angle": "Matched-comparison methodology",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1214/09-STS313",
+      "quality": "primary",
+      "angle": "Matched-comparison methodology",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1080/00273171.2011.568786",
+      "quality": "primary",
+      "angle": "Matched-comparison methodology",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1017/pan.2019.11",
+      "quality": "primary",
+      "angle": "Matched-comparison methodology",
+      "claimCount": 4
+    },
+    {
+      "url": "https://doi.org/10.1016/j.csda.2006.11.025",
+      "quality": "primary",
+      "angle": "Clustering stability & imbalanced evaluation",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1561/2200000008",
+      "quality": "primary",
+      "angle": "Clustering stability & imbalanced evaluation",
+      "claimCount": 3
+    },
+    {
+      "url": "https://doi.org/10.1371/journal.pone.0118432",
+      "quality": "primary",
+      "angle": "Clustering stability & imbalanced evaluation",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1186/s12916-019-1466-7",
+      "quality": "primary",
+      "angle": "Clustering stability & imbalanced evaluation",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1186/s41239-021-00258-x",
+      "quality": "primary",
+      "angle": "Causal-inference boundary (skeptical)",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1038/sdata.2017.171",
+      "quality": "primary",
+      "angle": "OULAD-specific precedent",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.1145/3529399.3529413",
+      "quality": "primary",
+      "angle": "OULAD-specific precedent",
+      "claimCount": 4
+    },
+    {
+      "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0352867",
+      "quality": "primary",
+      "angle": "OULAD-specific precedent",
+      "claimCount": 5
+    },
+    {
+      "url": "https://doi.org/10.5220/0009324100150025",
+      "quality": "primary",
+      "angle": "OULAD-specific precedent",
+      "claimCount": 5
+    }
+  ],
+  "stats": {
+    "angles": 6,
+    "sourcesFetched": 25,
+    "claimsExtracted": 121,
+    "claimsVerified": 25,
+    "confirmed": 23,
+    "killed": 2,
+    "unverified": 0,
+    "afterSynthesis": 9,
+    "urlDupes": 4,
+    "budgetDropped": 7,
+    "agentCalls": 108
+  }
+}

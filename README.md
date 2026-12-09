@@ -19,28 +19,40 @@ matched post-deadline clicks), the **boundary** (how far that result survives
 stricter control of prior engagement and marks), and the **auxiliary fit**
 (logistic regression and GPU XGBoost, both score-free and mark-inclusive). The
 [frozen reporting protocol](research/TMA_PRIMARY_PROTOCOL.md) defines the cohort,
-metrics and limits; `oulad-sem/` runs that design end to end. The earlier
-experiments remain indexed below.
+metrics and limits; `oulad-sem/` runs that design end to end. For the full
+system diagram, module map, and data-governance boundaries, see
+**[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**. The earlier experiments remain
+indexed below.
+
+## Quick start
+
+From the repository root:
+
+```bash
+make test         # run all 90 tests (28 root unittest + 62 oulad-sem pytest)
+make setup-data   # extract data/oulad.zip once into data/raw/ & symlink into oulad-sem/
+make sim          # run oulad-sem S00–S12 simulation rehearsal
+make full         # run oulad-sem S00–S12 full pipeline
+make validate     # validate latest oulad-sem JSONL log against schemas
+make poster       # rebuild 80x100cm exhibition poster (poster/Poster_80x100cm.pdf)
+```
 
 ## Repository layout
 
-Two code bases share one dataset and deliberately stay in separate directories:
+Two code bases share one dataset (extracted once to `data/raw/` and symlinked
+into `oulad-sem/data/raw/oulad/`) and deliberately stay in separate directories:
 
-| Path | Role | Tests |
+| Path | Role | Entry / Tests |
 |---|---|---|
-| `oulad_analysis/`, `tests/` | Research and exploration code: cohort construction, pairing, clustering, feature ablations, model comparisons. Python 3.11, `unittest`, `duckdb`. | `python -m unittest discover -s tests -v` (28 tests) |
-| `oulad-sem/` | Validation and delivery pipeline: frozen config with a config hash, gated stages S00–S12, JSONL run log plus schema validation, ZIP packaging. Python 3.11, `pytest`, own `Makefile`. | `cd oulad-sem && make test` (60 tests) |
-
-`oulad_analysis/` contains the earlier exploration and reference code.
-`oulad-sem/` executes and packages the main TMA design. The GPU XGBoost
-experiments live under `research/xgboost_score_20261111/` (mark-based,
-retrospective) and `research/xgboost_noscore_20261112/` (score-free, comparable
-with the frozen M2); their aggregate results sit in the matching `results/`
-folders.
+| `oulad_analysis/`, `tests/` | Research and exploration code: cohort construction, pairing, clustering, feature ablations, model comparisons (`unittest`, `duckdb`). | `make test-research` (28 tests) |
+| `oulad-sem/` | Validation and delivery pipeline: frozen config with SHA-256 hash, gated stages S00–S12, JSONL run log + schema validation, EN/ZH report generation (`pytest`). | `make test-pipeline` (62 tests) |
+| `research/` | Protocols, synthesis notes, code/data map, and GPU XGBoost scripts (`xgboost_noscore_20261112/`, `xgboost_score_20261111/`). | See [research/README.md](research/README.md) |
+| `results/` | Reviewed aggregate tables, protocols, and figures (no student-level rows). | See [results/README.md](results/README.md) |
+| `poster/` | Final 80×100 cm vector exhibition poster (`Poster_80x100cm.pdf`/`.svg`/`.html`) and standalone generator (`build_poster.py`). | `make poster` |
+| `presentation/` | Group 09 presentation script and defense Q&A bank (`Presentation_Script_Group09.md`, `Preset_QA_Group09.md`, `QA_Defense_20_Group09.md`). | Markdown deliverables |
+| `docs/` | [ARCHITECTURE.md](docs/ARCHITECTURE.md), architecture SVGs (`docs/architecture/`), course PDFs (`docs/course/`), ZH summary report (`docs/reports/`), and historical reviews (`docs/archive/`). | Documentation |
 
 - `data/oulad.zip` — unmodified public archive, checksum in [data/README.md](data/README.md).
-- `results/<name>_<date>/` — reviewed aggregate tables, protocols and figures.
-- `research/` — protocols, synthesis notes and the code/data/experiment map.
 - `outputs/` — student-level parquet, pair indices and predictions; git-ignored.
 
 ## Setting up
@@ -65,18 +77,17 @@ JSON schemas under `oulad-sem/docs/contracts/`.
 
 ## Data
 
-Extract the committed archive; nothing else needs downloading:
+Extract the committed archive **once** and symlink it into `oulad-sem/` (avoids
+duplicating ~500 MB of raw CSVs):
 
 ```bash
-mkdir -p data/raw && unzip -o data/oulad.zip -d data/raw              # research code
-mkdir -p oulad-sem/data/raw/oulad
-unzip -o data/oulad.zip -d oulad-sem/data/raw/oulad                    # pipeline
-cp data/oulad.zip oulad-sem/data/raw/oulad/                            # S00 records the ZIP hash
+make setup-data
 ```
 
-Both `data/raw/` and `oulad-sem/data/` are git-ignored. The pipeline needs the
-same seven CSVs; S00 refuses to continue if any is missing and it cannot
-verify the archive hash.
+Both `data/raw/` and `oulad-sem/data/` are git-ignored. The pipeline reads the
+same seven CSVs and `oulad.zip` through relative symlinks in
+`oulad-sem/data/raw/oulad/`; S00 refuses to continue if any is missing or the
+archive hash cannot be verified.
 
 ## Running
 

@@ -4,5 +4,9 @@ outputs/sim/
 .venv/
 __pycache__/
 .pytest_cache/
+.last_full_run
+.last_sim_run
+Group_*_Project.zip
+Poster.pdf
 *.pyc
 .DS_Store

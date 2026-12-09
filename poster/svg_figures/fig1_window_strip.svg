@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 670 136" width="100%" height="100%">
+  <!-- Timeline Row -->
+  <rect x="2" y="4" width="128" height="74" rx="8" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+  <text x="66" y="35" fill="#1F2937" font-family="'Helvetica Neue', Arial, sans-serif" font-size="18.5" font-weight="800" text-anchor="middle">Registered</text>
+  <text x="66" y="61" fill="#6B7280" font-family="'Helvetica Neue', Arial, sans-serif" font-size="15.8" font-weight="700" text-anchor="middle">19 offerings</text>
+
+  <rect x="138" y="4" width="154" height="74" rx="8" fill="#FFFFFF" stroke="#516A80" stroke-width="2.2"/>
+  <text x="215" y="35" fill="#1F2937" font-family="'Helvetica Neue', Arial, sans-serif" font-size="18.5" font-weight="800" text-anchor="middle">First 14 days</text>
+  <text x="215" y="61" fill="#516A80" font-family="'Helvetica Neue', Arial, sans-serif" font-size="16.2" font-weight="800" text-anchor="middle">Days −13 to 0</text>
+
+  <!-- 1st TMA Deadline Marker -->
+  <line x1="300" y1="0" x2="300" y2="84" stroke="#C83E3B" stroke-width="3.6"/>
+  <rect x="224" y="79" width="152" height="25" rx="5.5" fill="#C83E3B"/>
+  <text x="300" y="96" fill="#FFFFFF" font-family="'Helvetica Neue', Arial, sans-serif" font-size="14.6" font-weight="800" text-anchor="middle">Day 0 · TMA due</text>
+
+  <rect x="308" y="4" width="170" height="74" rx="8" fill="#EFF4F7" stroke="#516A80" stroke-width="2.3"/>
+  <text x="393" y="35" fill="#30495D" font-family="'Helvetica Neue', Arial, sans-serif" font-size="18.5" font-weight="800" text-anchor="middle">Next 14 days</text>
+  <text x="393" y="61" fill="#516A80" font-family="'Helvetica Neue', Arial, sans-serif" font-size="16.2" font-weight="800" text-anchor="middle">Days +1 to +14</text>
+
+  <rect x="486" y="4" width="182" height="74" rx="8" fill="#30495D"/>
+  <text x="577" y="35" fill="#FFFFFF" font-family="'Helvetica Neue', Arial, sans-serif" font-size="18.0" font-weight="800" text-anchor="middle">Day +14 alert</text>
+  <text x="577" y="61" fill="#E5EDF3" font-family="'Helvetica Neue', Arial, sans-serif" font-size="15.2" font-weight="700" text-anchor="middle">Next TMA ≥7d</text>
+
+  <!-- As-Of Leakage Guardrail Bar -->
+  <rect x="2" y="107" width="666" height="27" rx="6" fill="#EFF3F6" stroke="#BBCAD4" stroke-width="1.4"/>
+  <text x="335" y="125" fill="#30495D" font-family="'Helvetica Neue', Arial, sans-serif" font-size="14.8" font-weight="700" text-anchor="middle">
+    Strict cutoff: any submission after Day +14 still counted as missing on Day +14.
+  </text>
+</svg>

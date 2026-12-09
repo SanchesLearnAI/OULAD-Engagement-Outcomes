@@ -1,0 +1,10 @@
+step,records
+all_enrolments,32593
+has_first_weighted_tma,30059
+registered_by_deadline,29990
+registered_at_cutoff,24594
+banked_excluded,469
+known_final_result,24125
+withdrawn_at_cutoff,4319
+binary_records,19806
+fail_records,6092
