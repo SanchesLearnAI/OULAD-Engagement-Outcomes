@@ -245,38 +245,63 @@ def run(ctx, st):
         atomic_write_json(project_root() / "STATUS.json", stf)
         st.artifact(sfp, message="STATUS.final.json")
 
-    with st.step("zip"):
-        report_pdf = out / "Report.pdf"
-        readme = root / "README.md"
-        report_md = root / "REPORT.md"
-        req = root / "REQUIREMENTS.lock"
-        dd = root / "DATA_DOWNLOAD.md"
-        zp = _zip(ctx, report_pdf, readme, report_md, req, dd)
-        st.artifact(zp, message="Group_09_Project.zip")
-        with zipfile.ZipFile(zp) as z:
-            names = z.namelist()
-        st.check("zip_no_raw_data",
-                 not any(n.startswith("data/") or n.endswith("studentVle.csv")
-                         for n in names),
-                 "raw full data is not inside the ZIP")
-        st.check("zip_has_report", "Report.pdf" in names, "Report.pdf in ZIP")
-        st.check("zip_poster_excluded", "Poster.pdf" not in names,
-                 "Poster.pdf is submitted separately, not inside the final ZIP")
-        st.check("zip_has_root_status", "STATUS.json" in names,
-                 "root STATUS.json in ZIP so a run can be resumed")
-        st.check("zip_has_status_final",
-                 f"runs/{ctx.run_id}/STATUS.final.json" in names,
-                 "STATUS.final.json in ZIP")
-        st.check("zip_has_contracts",
-                 "docs/contracts/log_event.schema.json" in names,
-                 "log-event schema in ZIP so the unpacked code can run")
-        st.check("zip_has_primary_tables",
-                 all(f"tables/{t}" in names for t in ("t06_primary_holm.csv",
-                                                      "t08_model_metrics.csv")),
-                 "primary tables in ZIP")
-        st.check("zip_has_tma_module", "src/tma/pairing.py" in names,
-                 "TMA code in ZIP so the unpacked pipeline can rerun")
-        zips = sorted(p.name for p in root.glob("Group_*_Project.zip"))
-        st.check("single_submission_zip", zips == ["Group_09_Project.zip"],
-                 f"submission ZIPs={zips}")
-        st.metric("zip", {"entries": len(names), "bytes": zp.stat().st_size})
+
+def package_submission(ctx) -> Path:
+    """Build and verify Group_09_Project.zip *after* S12 has finalized its logs,
+    stage JSON, handoff markdown, and STATUS.json."""
+    root = project_root()
+    out = ctx.paths.outputs_dir
+    report_pdf = out / "Report.pdf"
+    readme = root / "README.md"
+    report_md = root / "REPORT.md"
+    req = root / "REQUIREMENTS.lock"
+    dd = root / "DATA_DOWNLOAD.md"
+
+    zp = _zip(ctx, report_pdf, readme, report_md, req, dd)
+    with zipfile.ZipFile(zp) as z:
+        names = set(z.namelist())
+        jsonl_name = f"runs/{ctx.run_id}/run.jsonl"
+        s12_events = set()
+        if jsonl_name in names:
+            for line in z.read(jsonl_name).decode("utf-8").splitlines():
+                if not line.strip():
+                    continue
+                ev = json.loads(line)
+                if ev.get("stage") == "S12":
+                    s12_events.add(ev.get("event"))
+
+    checks = [
+        ("zip_no_raw_data",
+         not any(n.startswith("data/") or n.endswith("studentVle.csv") for n in names),
+         "raw full data must not be inside the ZIP"),
+        ("zip_has_report", "Report.pdf" in names, "Report.pdf missing from ZIP"),
+        ("zip_poster_excluded", "Poster.pdf" not in names,
+         "Poster.pdf must be submitted separately, not inside the ZIP"),
+        ("zip_has_root_status", "STATUS.json" in names, "root STATUS.json missing from ZIP"),
+        ("zip_has_status_final", f"runs/{ctx.run_id}/STATUS.final.json" in names,
+         "STATUS.final.json missing from ZIP"),
+        ("zip_has_s12_stage_json", f"runs/{ctx.run_id}/stages/S12.stage.json" in names,
+         "S12.stage.json missing from ZIP"),
+        ("zip_has_s12_handoff", f"runs/{ctx.run_id}/handoff/S12.md" in names,
+         "S12 handoff missing from ZIP"),
+        ("zip_run_jsonl_has_s12_complete",
+         {"stage_start", "gate_pass", "stage_end"}.issubset(s12_events),
+         f"S12 run.jsonl events incomplete in ZIP: {sorted(s12_events)}"),
+        ("zip_has_contracts", "docs/contracts/log_event.schema.json" in names,
+         "log-event schema missing from ZIP"),
+        ("zip_has_primary_tables",
+         all(f"tables/{t}" in names for t in ("t06_primary_holm.csv",
+                                              "t08_model_metrics.csv")),
+         "primary tables missing from ZIP"),
+        ("zip_has_tma_module", "src/tma/pairing.py" in names,
+         "TMA code missing from ZIP"),
+    ]
+    zips = sorted(p.name for p in root.glob("Group_*_Project.zip"))
+    checks.append(("single_submission_zip", zips == ["Group_09_Project.zip"],
+                   f"unexpected submission ZIPs: {zips}"))
+
+    failures = [f"{name}: {msg}" for name, ok, msg in checks if not ok]
+    if failures:
+        raise StageFailure("post-S12 archive checks failed: " + "; ".join(failures),
+                           "E_LOGIC")
+    return zp

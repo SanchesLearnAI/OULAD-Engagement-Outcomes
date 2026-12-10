@@ -29,12 +29,12 @@ indexed below.
 From the repository root:
 
 ```bash
-make test         # run all 90 tests (28 root unittest + 62 oulad-sem pytest)
-make setup-data   # extract data/oulad.zip once into data/raw/ & symlink into oulad-sem/
+make test         # run all tests (28 root unittest + oulad-sem pytest)
+make setup-data   # verify/extract data/oulad.zip once into data/raw/ & symlink into oulad-sem/
 make sim          # run oulad-sem S00–S12 simulation rehearsal
 make full         # run oulad-sem S00–S12 full pipeline
-make validate     # validate latest oulad-sem JSONL log against schemas
-make poster       # rebuild 80x100cm exhibition poster (poster/Poster_80x100cm.pdf)
+make validate     # validate latest oulad-sem JSONL log against schemas (override: RUN_ID=...)
+make poster       # rebuild 80x100cm poster (requires poster/requirements.txt + Edge/Chrome)
 ```
 
 ## Repository layout
@@ -68,6 +68,9 @@ python -m pip install -r requirements.txt
 
 # pipeline, in the same environment
 python -m pip install pyyaml jsonschema pytest     # plus the requirements above
+
+# poster generation (optional; also requires Microsoft Edge or Google Chrome)
+python -m pip install -r poster/requirements.txt
 ```
 
 `requirements-lock.txt` and `oulad-sem/REQUIREMENTS.lock` record the versions
@@ -169,9 +172,9 @@ of it and are indexed in [results/README.md](results/README.md):
   `oulad-sem/scripts/build_report_zh.py`. The English report is authoritative.
 - **Verification** — `oulad-sem/scripts/verify_*.py` with protocols in
   `research/VERIFICATION_PLAN.md` and `research/TMA_DEEP_PROTOCOL.md`. The
-  pre-registered increment check found no gain (ΔAP +0.0013, interval
-  [−0.0008, +0.0032]); the delay typology and sequence-model advantages did not
-  replicate.
+  pre-registered increment check found no gain (ΔAP +0.000275, 95% interval
+  [−0.000387, +0.000954]; Fail AP 0.66108 → 0.66133); the delay typology and
+  sequence-model advantages did not replicate.
 
 Both reuse the same cohort and test records, so only the pre-registered check
 (V1) counts as a frozen test; everything else stays exploratory. The deep

@@ -151,8 +151,13 @@ def main() -> int:
         # If finish() raised a StageFailure the context still finalises and
         # re-raises; normal completion is pass/warn.
         status_now = load_status()
-        code = 0 if (status_now and status_now["stages"][args.stage]["status"]
-                     in ("pass", "warn")) else 1
+        ok = bool(status_now and status_now["stages"][args.stage]["status"]
+                  in ("pass", "warn"))
+        if ok and hasattr(module, "package_submission"):
+            zp = module.package_submission(ctx)
+            print(f"[{args.stage}] packaged {zp.name} ({zp.stat().st_size} bytes)",
+                  flush=True)
+        code = 0 if ok else 1
     except BaseException as e:  # noqa: BLE001 - the stage context already logged
         print(f"[{args.stage}] FAILED: {type(e).__name__}: {e}", file=sys.stderr,
               flush=True)

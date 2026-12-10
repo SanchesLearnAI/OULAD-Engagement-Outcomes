@@ -946,7 +946,7 @@ not the final submission.}}
         parts.append(
             "The verification tables were not found next to this checkout, so this section "
             "is omitted. Run the exploration and verification scripts "
-            "(``oulad-sem/scripts/explore_*`` and ``verify_*``) to regenerate them.")
+            r"(\texttt{oulad-sem/scripts/explore\_*} and \texttt{verify\_*}) to regenerate them.")
     else:
         parts.append(
             "The blocks in Appendix~A are exploratory. Four checks were added afterwards to "

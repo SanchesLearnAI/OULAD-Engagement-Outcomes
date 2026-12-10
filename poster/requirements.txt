@@ -1,0 +1,5 @@
+# Optional dependencies for rebuilding the 80x100cm exhibition poster (make poster).
+# Also requires Microsoft Edge or Google Chrome installed on the host.
+pandas>=2.2,<4
+pymupdf>=1.24,<2
+pypdf>=4.0,<7

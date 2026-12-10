@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 from collections import defaultdict
+from pathlib import Path
 
 import jsonschema
 
@@ -26,13 +27,37 @@ HARD_CHECKS = {
 }
 
 
-def validate_run(run_id: str, require_complete: bool = True):
+def _resolve_archive_artifact(root: Path, rel_path: str) -> Path | None:
+    """Resolve a logged artifact path inside an unpacked delivery ZIP.
+
+    Returns ``None`` for paths deliberately excluded from ``Group_09_Project.zip``
+    (raw/interim/processed data, separate Poster.pdf, and the ZIP itself).
+    """
+    norm = rel_path.replace("\\", "/")
+    if norm.startswith("data/") or norm == "Group_09_Project.zip":
+        return None
+    if norm in ("outputs/Poster.pdf", "outputs/sim/Poster.pdf", "Poster.pdf"):
+        return None
+    if norm in ("outputs/Report.pdf", "outputs/sim/Report.pdf"):
+        return root / "Report.pdf"
+    for prefix in ("outputs/sim/", "outputs/"):
+        if norm.startswith(prefix):
+            tail = norm[len(prefix):]
+            if tail.startswith(("tables/", "figures/")):
+                return root / tail
+    return root / norm
+
+
+def validate_run(run_id: str, require_complete: bool = True,
+                 archive_mode: bool | None = None):
     root = project_root()
     run_dir = root / "runs" / run_id
     errors, warnings = [], []
     if not run_dir.exists():
         return {"errors": [f"run directory missing: {run_dir}"], "warnings": [],
                 "stages": {}}
+    if archive_mode is None:
+        archive_mode = (not (root / "data").exists()) and (root / "tables").exists()
     root_status_path = root / "STATUS.json"
     root_status = (json.loads(root_status_path.read_text())
                    if root_status_path.exists() else {})
@@ -96,9 +121,15 @@ def validate_run(run_id: str, require_complete: bool = True):
                 errors.append(f"{s}: gate failed: {g.get('message')}")
 
     for path, o in last_artifact.items():
-        if not is_current and not path.startswith(f"runs/{run_id}/"):
+        norm_path = path.replace("\\", "/")
+        if not is_current and not norm_path.startswith(f"runs/{run_id}/"):
             continue
-        p = root / path
+        if archive_mode:
+            p = _resolve_archive_artifact(root, norm_path)
+            if p is None:
+                continue
+        else:
+            p = root / norm_path
         if not p.exists():
             errors.append(f"missing artifact {path}")
             continue
